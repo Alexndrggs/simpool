@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#080b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080b12'/%3E%3Cpath d='M12 46 L24 32 L34 40 L52 18' stroke='%235b8cff' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Simulador de Pool · precios en cadena</title>
+<style>
+  :root{
+    --bg:#080b12;
+    --card:#101623;
+    --card2:#151d2e;
+    --line:#212c42;
+    --line2:#2c3a55;
+    --txt:#e8eef8;
+    --mut:#8492a8;
+    --acc:#5b8cff;
+    --acc-soft:rgba(91,140,255,.14);
+    --green:#35d399;
+    --amber:#f5b93f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  html{-webkit-text-size-adjust:100%}
+  button,input,select{touch-action:manipulation}
+  body{
+    background:
+      radial-gradient(900px 420px at 50% -140px, rgba(91,140,255,.16), transparent 65%),
+      var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    min-height:100vh;
+    padding:28px 16px 64px;
+    padding-top:max(28px, env(safe-area-inset-top));
+    padding-bottom:max(48px, env(safe-area-inset-bottom));
+    overscroll-behavior-y:contain;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  header{text-align:center;margin-bottom:6px}
+  h1{font-size:1.32rem;margin:0 0 6px;letter-spacing:.2px}
+  header p{margin:0;color:var(--mut);font-size:.88rem}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:0 10px 34px rgba(0,0,0,.28);
+  }
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+  .lbl{font-size:.76rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mut);font-weight:600}
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:600;
+    padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--mut);
+  }
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--mut)}
+  .badge.live{color:var(--green);border-color:rgba(53,211,153,.35);background:rgba(53,211,153,.08)}
+  .badge.live .dot{background:var(--green);box-shadow:0 0 8px var(--green)}
+  .badge.off{color:var(--amber);border-color:rgba(245,185,63,.35);background:rgba(245,185,63,.08)}
+  .badge.off .dot{background:var(--amber)}
+  select,input{
+    width:100%;background:var(--card2);border:1px solid var(--line2);color:var(--txt);
+    border-radius:10px;padding:12px 12px;font-size:16px;outline:none;font-family:inherit;
+  }
+  select:focus,input:focus{border-color:var(--acc)}
+  .price{margin-top:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .price b{font-size:1.72rem;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+  .price small{color:var(--mut);font-size:.92rem;font-weight:500;margin-left:4px}
+  .meta{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    font-size:.76rem;color:var(--mut);flex-wrap:wrap}
+  .ghost{
+    background:transparent;border:1px solid var(--line2);color:var(--txt);
+    padding:8px 14px;min-height:40px;border-radius:8px;font-size:.8rem;cursor:pointer;font-family:inherit;
+  }
+  .ghost:hover{border-color:var(--acc);color:var(--acc)}
+  .fallback{margin-top:12px;padding:12px;border:1px dashed rgba(245,185,63,.45);border-radius:10px;background:rgba(245,185,63,.05)}
+  .fallback p{margin:0 0 8px;font-size:.78rem;color:var(--amber)}
+  .fb-row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+  .fb-why{font-size:.72rem;color:var(--mut);flex:1 1 auto;min-width:0;word-break:break-word}
+  .amount{display:flex;align-items:center;background:var(--card2);border:1px solid var(--line2);border-radius:10px;padding:0 12px}
+  .amount:focus-within{border-color:var(--acc)}
+  .amount input{border:0;background:transparent;padding:12px 8px;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+  .amount input:focus{border:0}
+  .amount .unit{font-size:.85rem;color:var(--mut);font-weight:600;white-space:nowrap}
+  .amt-row + .amt-row{margin-top:10px}
+  .amt-sub{margin-top:5px;padding-left:4px;font-size:.78rem;color:var(--mut);font-variant-numeric:tabular-nums}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .chips button{
+    background:var(--card2);border:1px solid var(--line2);color:var(--txt);
+    padding:10px 14px;min-height:44px;border-radius:9px;font-size:.82rem;cursor:pointer;font-family:inherit;
+  }
+  .chips button:hover{border-color:var(--acc)}
+  .chips button.on{background:var(--acc-soft);border-color:var(--acc);color:#a9c1ff;font-weight:600}
+  .seg{display:flex;gap:6px;margin:0 0 14px;background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:5px}
+  .seg button{
+    flex:1;background:transparent;border:0;color:var(--mut);padding:10px 9px;min-height:44px;
+    border-radius:8px;font-size:.8rem;cursor:pointer;font-family:inherit;line-height:1.25;
+  }
+  .seg button:hover{color:var(--txt)}
+  .seg button.on{background:var(--acc-soft);color:#a9c1ff;font-weight:600}
+  .lim-grid{display:flex;gap:10px;margin-top:14px}
+  .lim{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .lim span{font-size:.74rem;color:var(--mut)}
+  .lim input{margin-top:0}
+  .lim input.bad{border-color:#f5705f}
+  .range-txt{margin-top:11px;font-size:.84rem;color:var(--mut);line-height:1.5}
+  .range-txt b{color:var(--txt);font-variant-numeric:tabular-nums}
+  .slider-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+  .slider-row label{font-size:.74rem;color:var(--mut);white-space:nowrap;flex:0 0 auto}
+  .slider-row input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;min-width:0;flex:1 1 auto;
+    height:28px;padding:0;border:0;background:transparent;accent-color:var(--acc);cursor:pointer;
+  }
+  .slider-row input[type=range]:focus{outline:none}
+  .slider-row input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:#22304a}
+  .slider-row input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;
+    background:var(--acc);border:2px solid #0b1220;box-shadow:0 0 0 1px rgba(91,140,255,.55);
+  }
+  .slider-row input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(91,140,255,.28)}
+  .slider-row input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:#22304a}
+  .slider-row input[type=range]::-moz-range-thumb{
+    width:16px;height:16px;border-radius:50%;background:var(--acc);border:2px solid #0b1220;
+  }
+  .conc-out{font-size:.78rem;color:#a9c1ff;font-weight:600;min-width:56px;text-align:right;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .conc-clamp{color:var(--amber)}
+  body.dragging{cursor:ew-resize}
+  body.dragging .chart .handle{cursor:grabbing}
+  #concNote{min-height:1.3em}
+  #concNote.custom{color:#a9c1ff}
+  .bar{height:7px;border-radius:99px;background:#22304a;overflow:hidden;display:flex;margin-top:14px}
+  .bar i{display:block;height:100%}
+  .bar i:first-child{background:linear-gradient(90deg,#5b8cff,#7aa2ff)}
+  .bar i:last-child{background:#2f9e7e}
+  .legend{display:flex;justify-content:space-between;font-size:.72rem;color:var(--mut);margin-top:6px}
+  .mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .mini div{
+    flex:1;min-width:130px;background:var(--card2);border:1px solid var(--line);border-radius:10px;
+    padding:9px 12px;font-size:.76rem;color:var(--mut)
+  }
+  .mini b{display:block;color:var(--txt);font-size:.98rem;margin-top:2px;font-variant-numeric:tabular-nums}
+  .chart{margin-top:14px}
+  .chart svg{width:100%;height:auto;display:block}
+  .chart .handle{cursor:ew-resize;touch-action:none}
+  .chart .handle .grip{transition:fill .15s}
+  .chart .handle:hover .grip,.chart .handle:active .grip{fill:#22d3ee}
+  .chart-hint{margin-top:8px;font-size:.72rem;color:var(--mut);text-align:center;line-height:1.5}
+  .foot{margin-top:18px;text-align:center;font-size:.74rem;color:var(--mut);line-height:1.6}
+  .foot code{background:#131a29;padding:1px 5px;border-radius:5px;color:#a9b8d4}
+  .skel{color:var(--mut)}
+  .inv-note{font-size:.72rem;color:var(--mut);margin-top:6px}
+
+  /* ---------- Movil ---------- */
+  @media (max-width:520px){
+    body{padding-left:12px;padding-right:12px}
+    .app{gap:11px}
+    header h1{font-size:1.18rem}
+    header p{font-size:.82rem}
+    .card{padding:14px;border-radius:12px}
+    .lbl{font-size:.7rem}
+    .price b{font-size:1.46rem}
+    .price small{font-size:.85rem}
+    .meta{font-size:.72rem}
+    .amount input{font-size:1.2rem;padding:11px 7px}
+    .mini{gap:7px}
+    .mini div{flex:1 1 calc(50% - 4px);min-width:calc(50% - 4px);padding:9px 10px}
+    .mini b{font-size:.94rem}
+    .chips{gap:6px}
+    .chips button{padding:10px 9px}
+    .range-txt{font-size:.82rem}
+    .amt-sub{font-size:.74rem}
+    .chart-hint{font-size:.7rem}
+    .foot{font-size:.7rem}
+    .inv-note{font-size:.7rem}
+  }
+  @media (max-width:370px){
+    .mini div{flex:1 1 100%;min-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Simulador de pool</h1>
+    <p>Dos formas de simular: escribe cuánto tienes de cada token y el rango se calcula solo, o fija el total en USD y los límites para saber cuánto va en cada token.</p>
+  </header>
+
+  <!-- Precio -->
+  <section class="card">
+    <div class="top">
+      <span class="lbl">Par</span>
+      <span class="badge" id="badge"><span class="dot"></span><span id="badgeTxt">Conectando…</span></span>
+    </div>
+    <select id="pair"></select>
+
+    <div class="price">
+      <div><b id="priceVal" class="skel">—</b><small id="priceUnit"></small></div>
+    </div>
+
+    <div class="chips" id="invertChips">
+      <button data-inv="0" id="invBtn0" class="on">—</button>
+      <button data-inv="1" id="invBtn1">—</button>
+    </div>
+    <div class="inv-note">Puedes ver el precio en cualquiera de las dos direcciones; el rango y los montos no cambian.</div>
+
+    <div class="meta">
+      <span id="priceMeta" class="skel">leyendo el contrato del pool…</span>
+      <button class="ghost" id="refresh">↻ Actualizar</button>
+    </div>
+
+    <div class="fallback" id="fallback" hidden>
+      <p>No se pudo leer el precio en cadena. Escríbelo a mano para seguir simulando:</p>
+      <input type="number" id="manualPrice" inputmode="decimal" step="any" placeholder="Precio" autocomplete="off">
+      <div class="fb-row"><span class="fb-why" id="fallbackWhy"></span><button class="ghost" id="retryBtn">↻ Reintentar</button></div>
+    </div>
+  </section>
+
+  <!-- Entrada: montos o rango fijo -->
+  <section class="card" id="inputCard">
+    <div class="seg" id="modeSeg">
+      <button data-mode="amounts" id="modeAmounts" class="on">Tengo los montos</button>
+      <button data-mode="range" id="modeRange">Fijo rango y total USD</button>
+    </div>
+
+    <div id="amountsPane">
+      <span class="lbl">Cantidades que vas a depositar</span>
+      <div class="amt-row" style="margin-top:10px">
+        <div class="amount">
+          <input id="amtBase" type="number" inputmode="decimal" min="0" step="any" autocomplete="off">
+          <span class="unit" id="unitBase">ETH</span>
+        </div>
+        <div class="amt-sub" id="usdBase">≈ —</div>
+      </div>
+      <div class="amt-row">
+        <div class="amount">
+          <input id="amtQuote" type="number" inputmode="decimal" min="0" step="any" autocomplete="off">
+          <span class="unit" id="unitQuote">USDC</span>
+        </div>
+        <div class="amt-sub" id="usdQuote">≈ —</div>
+      </div>
+      <div class="range-txt" id="amountHint">El rango se calcula a partir de estas dos cantidades.</div>
+    </div>
+
+    <div id="rangePane" hidden>
+      <span class="lbl">Total a depositar</span>
+      <div class="amount" style="margin-top:10px">
+        <input id="usdTotal" type="number" inputmode="decimal" min="0" step="any" autocomplete="off" placeholder="1000">
+        <span class="unit">USD</span>
+      </div>
+      <div class="amt-sub" id="usdTotalSub">≈ —</div>
+
+      <div class="lim-grid">
+        <label class="lim">
+          <span>Límite inferior</span>
+          <input id="limLo" type="number" inputmode="decimal" step="any" autocomplete="off">
+        </label>
+        <label class="lim">
+          <span>Límite superior</span>
+          <input id="limHi" type="number" inputmode="decimal" step="any" autocomplete="off">
+        </label>
+      </div>
+      <div class="amt-sub" id="limUnit">—</div>
+
+      <div class="chips" id="limChips">
+        <button data-lim="5">±5%</button>
+        <button data-lim="10" class="on">±10%</button>
+        <button data-lim="25">±25%</button>
+        <button data-lim="50">±50%</button>
+      </div>
+      <div class="range-txt" id="rangePaneHint">Elige los dos límites del rango: el total en USD se reparte entre los dos tokens según el precio actual y esa zona.</div>
+    </div>
+  </section>
+
+  <!-- Concentración (solo modo "tengo los montos") -->
+  <section class="card" id="concCard">
+    <span class="lbl">Concentración del rango</span>
+    <div class="chips" id="concChips">
+      <button data-c="2">Amplio</button>
+      <button data-c="5" class="on">Medio</button>
+      <button data-c="15">Ajustado</button>
+      <button data-c="40">Muy ajustado</button>
+    </div>
+    <div class="range-txt" id="concNote"></div>
+    <div class="slider-row">
+      <label for="concRange">Ajuste fino</label>
+      <input type="range" id="concRange" min="0" max="100" step="0.5" value="40"
+             aria-label="Concentración del rango" title="Mueve el deslizador para abrir o cerrar el rango">
+      <span class="conc-out" id="concOut">×5</span>
+    </div>
+    <div class="range-txt" id="rangeTxt">—</div>
+  </section>
+
+  <!-- Resultado -->
+  <section class="card">
+    <div class="top">
+      <span class="lbl" id="rangeCardLabel">Rango que sale de tus montos</span>
+      <span class="badge" id="effBadge" style="color:#a9c1ff;border-color:rgba(91,140,255,.4);background:rgba(91,140,255,.1)">—</span>
+    </div>
+
+    <div class="price">
+      <div><b id="rangeMain">—</b><small id="rangeUnit"></small></div>
+    </div>
+    <div class="meta"><span id="rangePct"></span></div>
+
+    <div class="mini">
+      <div>Valor depositado<b id="vUsd">—</b></div>
+      <div>Liquidez (L)<b id="vL">—</b></div>
+      <div>Cantidad de <span id="qBaseSym">ETH</span><b id="qBase">—</b></div>
+      <div>Cantidad de <span id="qQuoteSym">USDC</span><b id="qQuote">—</b></div>
+    </div>
+
+    <div class="bar"><i id="barBase" style="width:50%"></i><i id="barQuote" style="width:50%"></i></div>
+    <div class="legend"><span id="legendBase"></span><span id="legendQuote"></span></div>
+
+    <div class="chart" id="chart"></div>
+    <div class="chart-hint" id="chartHint">Arrastra un borde del rango en el gráfico: el otro borde se mueve solo y tus montos no cambian. También puedes usar los presets o el deslizador de concentración.</div>
+  </section>
+
+  <!-- Simulación -->
+  <section class="card">
+    <span class="lbl">¿Y si el precio cambia?</span>
+    <div class="chips" id="simChips">
+      <button data-sim="-50">−50%</button>
+      <button data-sim="-25">−25%</button>
+      <button data-sim="-10">−10%</button>
+      <button data-sim="0" class="on">Sin cambio</button>
+      <button data-sim="10">+10%</button>
+      <button data-sim="25">+25%</button>
+      <button data-sim="50">+50%</button>
+    </div>
+    <div class="mini" style="margin-top:12px">
+      <div>Precio simulado<b id="simPriceTxt">—</b></div>
+      <div>Tu posición valdría<b id="simLp">—</b></div>
+      <div>Si solo hubieras comprado<b id="simHodl">—</b></div>
+    </div>
+    <div class="range-txt" id="simDiff">—</div>
+  </section>
+
+  <div class="foot">
+    Precio leído con <code>slot0()</code> del contrato del pool (Uniswap V3, Ethereum / Base).
+    La misma matemática de rango aplica a Aerodrome Slipstream, PancakeSwap V3 y demás AMM concentrados.
+    <br>Herramienta educativa · no es consejo financiero.
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ================= Datos de pools verificados ================= */
+const RPCS = {
+  1:    ["https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth"],
+  8453: ["https://base-rpc.publicnode.com", "https://base.llamarpc.com", "https://mainnet.base.org"]
+};
+
+// token0 / token1 en el orden real del pool (por dirección)
+const PAIRS = [
+  { id:"eth-usdc-005", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.05%",
+    pool:"0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+    t0:{sym:"USDC",dec:6}, t1:{sym:"ETH",dec:18}, base:"ETH", quote:"USDC", invert:true },
+  { id:"eth-usdc-030", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.30%",
+    pool:"0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8",
+    t0:{sym:"USDC",dec:6}, t1:{sym:"ETH",dec:18}, base:"ETH", quote:"USDC", invert:true },
+  { id:"wbtc-usdc-030", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.30%",
+    pool:"0x99ac8cA7087fA4A2A1FB6357269965A2014ABc35",
+    t0:{sym:"WBTC",dec:8}, t1:{sym:"USDC",dec:6}, base:"WBTC", quote:"USDC", invert:false },
+  { id:"wbtc-weth-030", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.30%",
+    pool:"0xCBCdF9626bC03E24f779434178A73a0B4bad62eD",
+    t0:{sym:"WBTC",dec:8}, t1:{sym:"WETH",dec:18}, base:"WBTC", quote:"WETH", invert:false,
+    usdSource:"eth-usdc-005", usdGuess:1770, guess:35.46 },
+  { id:"eth-usdt-005", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.05%",
+    pool:"0x11b815efB8f581194ae79006d24E0d814B7697F6",
+    t0:{sym:"ETH",dec:18}, t1:{sym:"USDT",dec:6}, base:"ETH", quote:"USDT", invert:false },
+  { id:"usdc-usdt-001", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.01%",
+    pool:"0x3416cF6C708Da44DB2624D63ea0AAef7113527C6",
+    t0:{sym:"USDC",dec:6}, t1:{sym:"USDT",dec:6}, base:"USDC", quote:"USDT", invert:false },
+  { id:"dai-usdc-001", chain:1, chainName:"Ethereum", dex:"Uniswap V3", fee:"0.01%",
+    pool:"0x5777d92f208679DB4b9778590Fa3CAB3aC9e2168",
+    t0:{sym:"DAI",dec:18}, t1:{sym:"USDC",dec:6}, base:"DAI", quote:"USDC", invert:false },
+  { id:"base-eth-usdc-005", chain:8453, chainName:"Base", dex:"Uniswap V3", fee:"0.05%",
+    pool:"0xd0b53D9277642d899DF5C87A3966A349A798F224",
+    t0:{sym:"ETH",dec:18}, t1:{sym:"USDC",dec:6}, base:"ETH", quote:"USDC", invert:false }
+];
+
+/* ================= Estado ================= */
+const state = {
+  pair: PAIRS[0],
+  price: null,          // cotización (quote por base)
+  usdPerQuote: 1,       // cuánto vale 1 quote en USD (para pares sin stable)
+  live: false,
+  amtBase: 0,           // cantidad de token base
+  amtQuote: 0,          // cantidad de token cotización
+  amountsAuto: true,    // mientras el usuario no edite, los montos se ajustan al par
+  conc: 5,              // "concentración" (eficiencia de capital objetivo, ×)
+  sim: 0,               // % de cambio de precio a simular
+  invertView: false,    // mostrar el precio invertido (base por quote)
+  mode: "amounts",      // "amounts": montos -> rango | "range": total USD + límites -> montos
+  usdTotal: 1000,       // total a depositar en USD (modo "range")
+  limLo: 0,             // límite inferior elegido (precio quote por base, real)
+  limHi: 0,             // límite superior elegido (precio quote por base, real)
+  limTouched: false,    // el usuario ya fijó los límites a mano
+  drag: null,           // borde que se está arrastrando (con escala congelada)
+  chartGeom: null,      // última geometría del gráfico, para convertir el puntero en precio
+  stamp: ""
+};
+
+const $ = id => document.getElementById(id);
+
+/* ================= Formato ================= */
+function fmtPrice(v){
+  if (!isFinite(v) || v === null) return "—";
+  if (v >= 1000) return new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 }).format(v);
+  if (v >= 1)    return new Intl.NumberFormat("es-ES", { maximumFractionDigits: 4 }).format(v);
+  if (v >= 0.01) return v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "").replace(".", ",");
+  return String(v.toPrecision(4)).replace(".", ",");
+}
+function fmtAmt(v, dec){
+  if (!isFinite(v)) return "—";
+  const d = dec === undefined ? 6 : dec;
+  if (v === 0) return "0";
+  if (v >= 1000) return new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 }).format(v);
+  if (v >= 1)    return new Intl.NumberFormat("es-ES", { maximumFractionDigits: Math.min(d, 4) }).format(v);
+  return String(v.toPrecision(4)).replace(".", ",");
+}
+function money(v){
+  if (!isFinite(v)) return "—";
+  return new Intl.NumberFormat("es-ES", { style:"currency", currency:"USD", maximumFractionDigits: 2 }).format(v);
+}
+function signPct(v){
+  return (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(0) + "%";
+}
+function niceAmt(v){
+  if (!isFinite(v) || v <= 0) return 0;
+  if (v >= 1000) return Math.round(v / 100) * 100;
+  if (v >= 10)   return Math.round(v * 100) / 100;
+  if (v >= 1)    return Math.round(v * 1000) / 1000;
+  return Number(v.toPrecision(3));
+}
+
+/* Campos numéricos: no pisar lo que el usuario está escribiendo */
+function setNumInput(el, v){
+  if (!el || document.activeElement === el) return;
+  if (!isFinite(v)){ el.value = ""; return; }
+  el.value = v === 0 ? "0" : String(Number(v.toPrecision(8)));
+}
+/* Los límites se guardan en precio real (quote por base); esto los pasa al eje mostrado */
+function limitsDisplay(pa, pb){
+  return state.invertView ? { lo: 1 / pb, hi: 1 / pa } : { lo: pa, hi: pb };
+}
+function displayLimits(lo, hi){
+  return state.invertView ? { pa: 1 / hi, pb: 1 / lo } : { pa: lo, pb: hi };
+}
+/* Límites por defecto en modo rango: ±10 % alrededor del precio actual */
+function ensureLimits(P){
+  if (!(P > 0)) return;
+  if (!state.limTouched){
+    state.limLo = P * 0.9;
+    state.limHi = P * 1.1;
+  }
+}
+function guessPrice(pair){
+  if (pair.guess) return pair.guess;
+  return { ETH:1770, WBTC:62850, USDC:1, USDT:1, DAI:1 }[pair.base] || 1;
+}
+/* Precio tal como se muestra: normal (quote por base) o invertido (base por quote). */
+function dispP(v){ return state.invertView ? 1 / v : v; }
+function unitLabel(pair){
+  return state.invertView
+    ? (pair.base + " por " + pair.quote)
+    : (pair.quote + " por " + pair.base);
+}
+
+/* Concentración (eta): el deslizador trabaja en escala logarítmica entre ×1,2 y ×100 */
+const CONC_MIN = 1.2, CONC_MAX = 100, CONC_PRESETS = [2, 5, 15, 40];
+function etaFromSlider(t){ return CONC_MIN * Math.pow(CONC_MAX / CONC_MIN, t / 100); }
+function sliderFromEta(e){
+  const v = Math.max(CONC_MIN, Math.min(CONC_MAX, e));
+  return 100 * Math.log(v / CONC_MIN) / Math.log(CONC_MAX / CONC_MIN);
+}
+
+/* ================= Lectura on-chain ================= */
+const SLOT0 = "0x3850c7bd"; // slot0()
+
+function sqrtPriceToQuote(word, pair){
+  const sqrt = Number(BigInt("0x" + word)) / Math.pow(2, 96);
+  const raw = sqrt * sqrt;                                     // token1 por token0 (unidades crudas)
+  const human = raw * Math.pow(10, pair.t0.dec - pair.t1.dec);  // token1 por token0 human0
+  return pair.invert ? (1 / human) : human;                    // quote por base
+}
+
+let lastRpcError = "";
+
+async function readPrice(pair){
+  const body = JSON.stringify({
+    jsonrpc:"2.0", id:1, method:"eth_call",
+    params:[{ to: pair.pool, data: SLOT0 }, "latest"]
+  });
+  const urls = RPCS[pair.chain] || [];
+  lastRpcError = "";
+  for (const url of urls){
+    let host = url;
+    try{ host = new URL(url).hostname; }catch(e){}
+    try{
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 7000);
+      const res = await fetch(url, {
+        method:"POST",
+        headers:{ "content-type":"application/json" },
+        body,
+        signal: ctl.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok){ lastRpcError = "HTTP " + res.status + " · " + host; continue; }
+      const json = await res.json();
+      if (!json || !json.result || json.result.length < 66){ lastRpcError = "respuesta sin datos · " + host; continue; }
+      lastRpcError = "";
+      return sqrtPriceToQuote(json.result.slice(2, 66), pair);
+    }catch(e){
+      const msg = (e && e.name === "AbortError") ? "tiempo agotado" : ((e && e.message) || "red bloqueada");
+      lastRpcError = msg + " · " + host;
+    }
+  }
+  throw new Error(lastRpcError || "rpc-unreachable");
+}
+
+/* ================= Matemática CL ================= */
+/**
+ * Con precio P, cantidades x (base) e y (quote) y una "concentración" eta (>= etaMin),
+ * devuelve el rango [pa,pb] que usa exactamente esas dos cantidades.
+ *   x = L (1/√P − 1/√Pb)      y = L (√P − √Pa)
+ *   L = eta · V / (2√P),  V = x·P + y
+ *   Pa = (√P − y/L)²          Pb = (L√P / (L − x√P))²
+ * Si eta crece, el rango se estrecha (más eficiencia de capital).
+ */
+function rangeFromAmounts(P, x, y, eta){
+  const s = Math.sqrt(P);
+  const V = x * P + y;
+  const Lmin = Math.max(y / s, x * s);          // L mínimo para un rango de dos lados
+  const etaMin = V > 0 ? (2 * s * Lmin) / V : 1;
+  const e = Math.max(eta, etaMin * 1.02, 1.000001);
+  const L = (e * V) / (2 * s);
+  let pa = Math.pow(s - y / L, 2);
+  let pb = Math.pow((L * s) / (L - x * s), 2);
+  if (!(pa > 0)) pa = 0;
+  if (!isFinite(pb) || pb <= P) pb = Infinity;
+  return { pa, pb, L, eta: e, etaMin, V };
+}
+
+function position(P, V, pa, pb){
+  const sP = Math.sqrt(P);
+  const sa = pa > 0 ? Math.sqrt(pa) : 0;
+  const sb = isFinite(pb) ? Math.sqrt(pb) : Infinity;
+  const invsb = isFinite(sb) ? 1 / sb : 0;
+
+  const denom = 2 * sP - P * invsb - sa;        // 2√P − P/√Pb − √Pa
+  const L = denom > 0 ? V / denom : 0;
+  const base = L * (1 / sP - invsb);
+  const quote = L * (sP - sa);
+  const eff = V > 0 ? (2 * sP * L) / V : 0;
+  return { sP, sa, sb, invsb, L, base, quote, eff };
+}
+
+/**
+ * Modo inverso: con un valor total V (en unidades quote) y un rango fijo,
+ * devuelve cuánto va en cada token. Cubre los tres casos:
+ *   P dentro del rango  -> las dos fórmulas clásicas
+ *   P por debajo de Pa  -> posición de un solo lado, todo en base
+ *   P por encima de Pb  -> posición de un solo lado, todo en quote
+ */
+function positionFromValue(P, V, pa, pb){
+  const sP = Math.sqrt(P);
+  const sa = pa > 0 ? Math.sqrt(pa) : 0;
+  const sb = isFinite(pb) ? Math.sqrt(pb) : Infinity;
+  const invsb = isFinite(sb) ? 1 / sb : 0;
+  const effOf = L => (V > 0 && isFinite(L)) ? (2 * sP * L) / V : 0;
+
+  if (!(V > 0) || !(P > 0) || pb <= pa){
+    return { sP, sa, sb, invsb, L: 0, base: 0, quote: 0, eff: 0, single: "" };
+  }
+  if (P <= pa){                                  // todo en base
+    const span = 1 / sa - invsb;
+    const base = V / P;
+    const L = span > 0 ? base / span : 0;
+    return { sP, sa, sb, invsb, L, base, quote: 0, eff: effOf(L), single: "base", value: base * P };
+  }
+  if (P >= pb){                                  // todo en quote
+    const span = sb - sa;
+    const L = span > 0 ? V / span : 0;
+    return { sP, sa, sb, invsb, L, base: 0, quote: V, eff: effOf(L), single: "quote", value: V };
+  }
+  const denom = 2 * sP - P * invsb - sa;
+  const L = denom > 0 ? V / denom : 0;
+  const base = L * (1 / sP - invsb);
+  const quote = L * (sP - sa);
+  return { sP, sa, sb, invsb, L, base, quote, eff: effOf(L), single: "", value: base * P + quote };
+}
+
+function amountsAt(p, pos, pa, pb){
+  const sp = Math.sqrt(p);
+  if (pa > 0 && p <= pa) return { base: pos.L * (1 / Math.sqrt(pa) - pos.invsb), quote: 0 };
+  if (isFinite(pb) && p >= pb) return { base: 0, quote: pos.L * (Math.sqrt(pb) - pos.sa) };
+  return { base: pos.L * (1 / sp - pos.invsb), quote: pos.L * (sp - pos.sa) };
+}
+function valueAt(p, pos, pa, pb){
+  const a = amountsAt(p, pos, pa, pb);
+  return a.base * p + a.quote;
+}
+
+/* ================= Gráfico ================= */
+function drawChart(P, pos, pa, pb, Ps){
+  // Tamano adaptado: en el movil el grafico es mas alto y con letra mayor
+  const box = $("chart");
+  const avail = (box && box.clientWidth) ? box.clientWidth : 700;
+  const compact = avail < 520;
+  const W = compact ? 380 : 700;
+  const H = compact ? 300 : 260;
+  const L = compact ? 6 : 8, R = compact ? 6 : 8;
+  const T = compact ? 26 : 16, B = compact ? 42 : 26;
+  const FS = compact ? 12 : 10;
+  const pw = W - L - R, ph = H - T - B;
+
+  const inv = state.invertView;
+  const dOf = v => inv ? 1 / v : v;            // precio en el espacio mostrado
+  const dP = dOf(P), dPs = dOf(Ps);
+
+  // Dominio en el espacio mostrado (funciona con eje normal o invertido).
+  // Al arrastrar un borde se congela la escala para que el tirador siga al dedo.
+  const frozen = state.drag && state.drag.geom;
+  let lmin, lmax;
+  if (frozen){
+    lmin = frozen.lmin;
+    lmax = frozen.lmax;
+  } else {
+    const cand = [dP, dPs];
+    if (pa > 0) cand.push(dOf(pa));
+    if (isFinite(pb)) cand.push(dOf(pb));
+    const fin = cand.filter(v => isFinite(v) && v > 0);
+    const dlo = fin.length ? Math.min.apply(null, fin) : dP;
+    const dhi = fin.length ? Math.max.apply(null, fin) : dP;
+    const dmin = Math.max(dlo / 1.35, dP / 1e6);
+    const dmax = dhi * 1.35;
+    lmin = Math.log(dmin);
+    lmax = Math.log(dmax);
+  }
+  const dmin = Math.exp(lmin), dmax = Math.exp(lmax);
+
+  const X = d => L + (Math.log(d) - lmin) / (lmax - lmin) * pw;
+
+  // Muestreo en el espacio mostrado; el valor se evalúa en el precio real
+  const N = 160, pts = [], hold = [];
+  let vmax = 1e-9;
+  const entry = pos.base * P + pos.quote;
+  for (let i = 0; i <= N; i++){
+    const d = Math.exp(lmin + (lmax - lmin) * i / N);
+    const pr = inv ? 1 / d : d;
+    const v = valueAt(pr, pos, pa, pb);
+    const h = pos.base * pr + pos.quote;
+    pts.push([d, v]); hold.push([d, h]);
+    if (v > vmax) vmax = v;
+    if (h > vmax) vmax = h;
+  }
+  vmax = Math.max(vmax, entry) * 1.08;
+
+  const Y = v => T + ph - (v / vmax) * ph;
+  const path = arr => arr.map((d, i) => (i ? "L" : "M") + X(d[0]).toFixed(2) + " " + Y(d[1]).toFixed(2)).join(" ");
+
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Roboto,Arial">';
+
+  // zona del rango (en espacio mostrado)
+  const bLo = inv ? (isFinite(pb) ? 1 / pb : 0) : pa;
+  const bHi = inv ? (pa > 0 ? 1 / pa : Infinity) : pb;
+  const clampD = v => Math.max(Math.min(v, dmax), dmin);
+  const xa = bLo > 0 ? X(clampD(bLo)) : L;
+  const xb = isFinite(bHi) ? X(clampD(bHi)) : W - R;
+  s += '<rect x="' + xa + '" y="' + T + '" width="' + Math.max(0, xb - xa) + '" height="' + ph + '" fill="rgba(91,140,255,.10)"/>';
+  s += '<line x1="' + xa + '" y1="' + T + '" x2="' + xa + '" y2="' + (H - B) + '" stroke="rgba(91,140,255,.35)" stroke-dasharray="3 3"/>';
+  if (isFinite(bHi)) s += '<line x1="' + xb + '" y1="' + T + '" x2="' + xb + '" y2="' + (H - B) + '" stroke="rgba(91,140,255,.35)" stroke-dasharray="3 3"/>';
+
+  // curvas
+  s += '<path d="' + path(hold) + '" fill="none" stroke="#5c6b85" stroke-width="1.5" stroke-dasharray="6 5"/>';
+  s += '<path d="' + path(pts) + '" fill="none" stroke="#5b8cff" stroke-width="2.6" stroke-linejoin="round"/>';
+
+  // precio actual
+  const xP = X(dP), yP = Y(entry);
+  s += '<line x1="' + xP + '" y1="' + T + '" x2="' + xP + '" y2="' + (H - B) + '" stroke="#22d3ee" stroke-width="1.2"/>';
+  s += '<circle cx="' + xP + '" cy="' + yP + '" r="5" fill="#22d3ee" stroke="#080b12" stroke-width="1.5"/>';
+
+  // precio simulado
+  if (Math.abs(Ps - P) > 1e-9){
+    const xS = X(dPs), yS = Y(valueAt(Ps, pos, pa, pb));
+    s += '<line x1="' + xS + '" y1="' + T + '" x2="' + xS + '" y2="' + (H - B) + '" stroke="#f5b93f" stroke-width="1.2" stroke-dasharray="4 3"/>';
+    s += '<circle cx="' + xS + '" cy="' + yS + '" r="4.5" fill="#f5b93f" stroke="#080b12" stroke-width="1.5"/>';
+    s += '<text x="' + xS + '" y="' + (T - 5) + '" fill="#f5b93f" font-size="10" text-anchor="middle">simulado</text>';
+  }
+
+  // etiquetas
+  s += '<text x="' + xP + '" y="' + (H - 8) + '" fill="#22d3ee" font-size="10" text-anchor="middle">precio actual</text>';
+  s += '<text x="' + (L + 2) + '" y="' + (T + 10) + '" fill="#5c6b85" font-size="10">— — si solo hubieras comprado</text>';
+  s += '<text x="' + (W - R) + '" y="' + (T + 10) + '" fill="#5c6b85" font-size="10" text-anchor="end">eje: ' + unitLabel(state.pair) + '</text>';
+
+  // Tiradores: se puede arrastrar el borde inferior o el superior
+  const gripY = T + ph * 0.5;
+  const handle = (x, side) => {
+    const hx = Math.max(L + 7, Math.min(W - R - 7, x));
+    let h = '<g class="handle" data-side="' + side + '">';
+    h += '<rect x="' + (hx - 16) + '" y="' + T + '" width="32" height="' + ph + '" fill="none" pointer-events="all"/>';
+    h += '<rect class="grip" x="' + (hx - 4) + '" y="' + (gripY - 17) + '" width="8" height="34" rx="4" fill="#5b8cff" stroke="#080b12" stroke-width="1.5"/>';
+    h += '<line x1="' + hx + '" y1="' + (gripY - 9) + '" x2="' + hx + '" y2="' + (gripY + 9) + '" stroke="#080b12" stroke-width="1.3"/>';
+    h += '</g>';
+    return h;
+  };
+  if (pa > 0) s += handle(xa, "lo");
+  if (isFinite(pb)) s += handle(xb, "hi");
+
+  // Etiqueta de precio pegada a cada borde: al arrastrar uno, se mueven las dos
+  const tagW = compact ? 60 : 54, tagH = compact ? 18 : 16, tagFS = compact ? 11 : 10;
+  const priceTag = (hx, shownPrice, side, active) => {
+    const txt = fmtPrice(shownPrice);
+    const gap = 9;
+    let tx, anchor;
+    if (side === "lo"){
+      if (hx - gap - tagW >= L + 2){ tx = hx - gap - tagW; anchor = "end"; }
+      else { tx = hx + gap; anchor = "start"; }
+    } else {
+      if (hx + gap + tagW <= W - R - 2){ tx = hx + gap; anchor = "start"; }
+      else { tx = hx - gap - tagW; anchor = "end"; }
+    }
+    const textX = anchor === "end" ? tx + tagW - 5 : tx + 5;
+    let out = '<g class="tag" pointer-events="none">';
+    out += '<rect x="' + tx + '" y="' + (gripY - tagH / 2) + '" width="' + tagW + '" height="' + tagH + '" rx="5" fill="' +
+      (active ? '#0f2038' : '#0b1220') + '" stroke="' + (active ? '#5b8cff' : '#2c3a55') + '"/>';
+    out += '<text x="' + textX + '" y="' + (gripY + tagFS * 0.36) + '" fill="' + (active ? '#dbe8ff' : '#cdd9ef') +
+      '" font-size="' + tagFS + '" text-anchor="' + anchor + '">' + txt + '</text>';
+    out += '</g>';
+    return out;
+  };
+  const draggingSide = state.drag ? state.drag.side : null;
+  if (bLo > 0) s += priceTag(xa, bLo, "lo", draggingSide === "lo");
+  if (isFinite(bHi)) s += priceTag(xb, bHi, "hi", draggingSide === "hi");
+
+  state.chartGeom = { W: W, L: L, R: R, T: T, B: B, pw: pw, ph: ph, lmin: lmin, lmax: lmax, inv: inv };
+
+  s += '</svg>';
+  s = s.replace(/font-size="10"/g, 'font-size="' + FS + '"');
+  $("chart").innerHTML = s;
+}
+
+/* ================= Arrastre de los bordes ================= */
+function chartPriceAt(clientX, geom){
+  const svg = $("chart").querySelector("svg");
+  if (!svg || !geom) return null;
+  const box = svg.getBoundingClientRect();
+  if (!box.width) return null;
+  const x = Math.max(geom.L, Math.min(geom.W - geom.R, (clientX - box.left) / box.width * geom.W));
+  const t = (x - geom.L) / geom.pw;
+  return Math.exp(geom.lmin + t * (geom.lmax - geom.lmin));
+}
+
+/* Concentración eta que produce un borde dado, manteniendo fijos los montos. */
+function etaForBound(realP, side, P, x, y){
+  const s = Math.sqrt(P);
+  const V = x * P + y;
+  if (!(V > 0) || !(realP > 0)) return null;
+  let L;
+  if (side === "lo"){
+    const gap = s - Math.sqrt(realP);          // √P − √Pa
+    if (!(gap > 1e-9)) return null;
+    L = y / gap;                               // y = L (√P − √Pa)
+  } else {
+    const sp = Math.sqrt(realP);
+    const gap = sp - s;                        // √Pb − √P
+    if (!(gap > 1e-9)) return null;
+    L = x * s * sp / gap;                      // x = L (1/√P − 1/√Pb)
+  }
+  return (2 * s * L) / V;
+}
+
+function applyDrag(clientX){
+  const drag = state.drag;
+  if (!drag) return;
+  const geom = drag.geom;
+  const shown = chartPriceAt(clientX, geom);
+  if (!shown) return;
+  const P = state.price;
+  if (!(P > 0)) return;
+
+  const realP = geom.inv ? 1 / shown : shown;
+  const realSide = geom.inv ? (drag.side === "lo" ? "hi" : "lo") : drag.side;
+
+  // Modo rango fijo: se mueve SOLO el límite arrastrado y los montos se re-reparten
+  if (state.mode === "range"){
+    let lo = state.limLo, hi = state.limHi;
+    if (!(lo > 0) || !(hi > lo)) return;
+    if (realSide === "lo"){
+      lo = Math.max(realP, 1e-9);
+      if (!(lo < hi)) lo = hi * 0.999;
+    } else {
+      hi = Math.max(realP, lo * 1.001);
+    }
+    state.limLo = lo;
+    state.limHi = hi;
+    state.limTouched = true;
+    render();
+    return;
+  }
+
+  const x = state.amtBase || 0;
+  const y = state.amtQuote || 0;
+  if (!(x > 0) || !(y > 0)) return;
+
+  // Si el puntero cruza el precio actual no hay rango válido: se deja el rango en su límite más cerrado
+  let eta = etaForBound(realP, realSide, P, x, y);
+  if (eta === null){
+    const crossed = realSide === "lo" ? realP >= P : realP <= P;
+    if (!crossed) return;
+    eta = CONC_MAX;
+  }
+  // Imán: si el borde queda cerca de un preset, el rango cae justo en ese preset
+  for (const c of CONC_PRESETS){
+    if (Math.abs(eta - c) <= c * 0.03){ eta = c; break; }
+  }
+
+  const ref = rangeFromAmounts(P, x, y, CONC_MAX);
+  const eMin = Math.max(ref.etaMin * 1.02, 1.000001);
+  state.conc = Math.max(eMin, Math.min(CONC_MAX, eta));
+  render();
+}
+
+let dragRaf = 0, dragX = 0;
+function onDragMove(e){
+  if (!state.drag) return;
+  e.preventDefault();
+  dragX = e.clientX;
+  if (!dragRaf){
+    dragRaf = requestAnimationFrame(() => { dragRaf = 0; applyDrag(dragX); });
+  }
+}
+function onDragEnd(){
+  if (!state.drag) return;
+  if (dragRaf){ cancelAnimationFrame(dragRaf); dragRaf = 0; }
+  state.drag = null;
+  document.body.classList.remove("dragging");
+  window.removeEventListener("pointermove", onDragMove);
+  window.removeEventListener("pointerup", onDragEnd);
+  window.removeEventListener("pointercancel", onDragEnd);
+  render();
+}
+
+$("chart").addEventListener("pointerdown", e => {
+  const h = e.target.closest ? e.target.closest("[data-side]") : null;
+  if (!h || !state.chartGeom) return;
+  e.preventDefault();
+  state.drag = { side: h.dataset.side, geom: Object.assign({}, state.chartGeom) };
+  document.body.classList.add("dragging");
+  window.addEventListener("pointermove", onDragMove);
+  window.addEventListener("pointerup", onDragEnd);
+  window.addEventListener("pointercancel", onDragEnd);
+});
+
+// Si la ventana pierde el foco a mitad de un arrastre, no dejar la escala congelada
+window.addEventListener("blur", onDragEnd);
+document.addEventListener("visibilitychange", () => { if (document.hidden) onDragEnd(); });
+
+/* ================= Render ================= */
+function blankResults(){
+  $("rangeMain").textContent = "—";
+  $("rangeUnit").textContent = "";
+  $("rangePct").textContent = "";
+  $("vUsd").textContent = "—";
+  $("vL").textContent = "—";
+  $("effBadge").textContent = "—";
+  $("barBase").style.width = "0%";
+  $("barQuote").style.width = "0%";
+  $("legendBase").textContent = "";
+  $("legendQuote").textContent = "";
+  $("chart").innerHTML = "";
+}
+function blankSim(){
+  $("simPriceTxt").textContent = "—";
+  $("simLp").textContent = "—";
+  $("simHodl").textContent = "—";
+  $("simDiff").textContent = "—";
+}
+
+function render(){
+  const pair = state.pair;
+  const P = state.price;
+  const uq = state.usdPerQuote || 1;
+  const inv = state.invertView;
+  const modeB = state.mode === "range";
+
+  /* --- modo de entrada --- */
+  $("modeAmounts").classList.toggle("on", !modeB);
+  $("modeRange").classList.toggle("on", modeB);
+  $("amountsPane").hidden = modeB;
+  $("rangePane").hidden = !modeB;
+  $("concCard").hidden = modeB;
+  $("rangeCardLabel").textContent = modeB ? "Montos que salen de tu rango" : "Rango que sale de tus montos";
+  $("chartHint").textContent = modeB
+    ? "Arrastra uno de los dos límites del gráfico: el otro se queda y la cantidad de cada token se ajusta para mantener el total en USD."
+    : "Arrastra un borde del rango en el gráfico: el otro borde se mueve solo y tus montos no cambian. También puedes usar los presets o el deslizador de concentración.";
+  $("qBaseSym").textContent = pair.base;
+  $("qQuoteSym").textContent = pair.quote;
+
+  $("unitBase").textContent = pair.base;
+  $("unitQuote").textContent = pair.quote;
+  $("priceUnit").textContent = unitLabel(pair);
+  $("invBtn0").textContent = pair.quote + " por " + pair.base;
+  $("invBtn1").textContent = pair.base + " por " + pair.quote;
+  $("invBtn0").classList.toggle("on", !inv);
+  $("invBtn1").classList.toggle("on", inv);
+
+  // Presets de concentración: marcar el activo o mostrar el valor personalizado
+  let presetOn = 0;
+  [...$("concChips").children].forEach(b => {
+    const c = Number(b.dataset.c);
+    const on = Math.abs(state.conc - c) <= c * 0.02;
+    b.classList.toggle("on", on);
+    if (on) presetOn = c;
+  });
+  const concTxt = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(state.conc);
+  $("concNote").classList.toggle("custom", !presetOn);
+  $("concNote").classList.remove("conc-clamp");
+  $("concNote").textContent = presetOn
+    ? "Concentración ×" + concTxt
+    : "Personalizado · ×" + concTxt;
+  // El deslizador y el texto van siempre sincronizados con el rango real
+  $("concRange").value = String(sliderFromEta(state.conc).toFixed(1));
+  $("concOut").textContent = "×" + concTxt;
+
+  if (!P || !isFinite(P) || P <= 0){
+    $("priceVal").textContent = "—";
+    $("rangeTxt").textContent = "Esperando precio…";
+    blankResults();
+    blankSim();
+    return;
+  }
+
+  $("priceVal").textContent = fmtPrice(dispP(P));
+  $("priceMeta").textContent =
+    pair.dex + " · " + pair.chainName + " · comisión " + pair.fee +
+    (state.stamp ? " · " + state.stamp : "");
+
+  /* --- números según el modo --- */
+  let x = 0, y = 0, V = 0, pa = 0, pb = 0, pos = null;
+
+  if (modeB){
+    ensureLimits(P);
+    pa = state.limLo;
+    pb = state.limHi;
+    const disp = limitsDisplay(pa, pb);
+    setNumInput($("limLo"), disp.lo);
+    setNumInput($("limHi"), disp.hi);
+    $("limUnit").textContent = "en " + unitLabel(pair);
+    $("limLo").classList.toggle("bad", !(pa > 0));
+    $("limHi").classList.toggle("bad", !(pb > pa));
+    [...$("limChips").children].forEach(b => {
+      const f = Number(b.dataset.lim) / 100;
+      b.classList.toggle("on",
+        Math.abs(pa - P * (1 - f)) <= P * 0.005 && Math.abs(pb - P * (1 + f)) <= P * 0.005);
+    });
+    if (!(pa > 0) || !(pb > pa) || !(state.usdTotal > 0)){
+      blankResults();
+      blankSim();
+      $("rangeTxt").textContent = "Escribe un total en USD mayor que 0 y dos límites válidos: el inferior mayor que 0 y el superior mayor que el inferior.";
+      return;
+    }
+    V = state.usdTotal / uq;
+    pos = positionFromValue(P, V, pa, pb);
+    x = pos.base;
+    y = pos.quote;
+    state.amtBase = x;
+    state.amtQuote = y;
+    setNumInput($("amtBase"), x);
+    setNumInput($("amtQuote"), y);
+    setNumInput($("usdTotal"), state.usdTotal);
+    $("usdTotalSub").innerHTML = "≈ <b>" + fmtAmt(V, 4) + " " + pair.quote + "</b> a este precio";
+  } else {
+    x = state.amtBase || 0;
+    y = state.amtQuote || 0;
+    if (!(x > 0) || !(y > 0)){
+      blankResults();
+      blankSim();
+      $("rangeTxt").textContent = "Escribe una cantidad mayor que 0 en los dos tokens.";
+      return;
+    }
+    const r = rangeFromAmounts(P, x, y, state.conc);
+    pa = r.pa;
+    pb = r.pb;
+    V = r.V;
+    pos = position(P, V, pa, pb);
+    // Los montos manda: si no alcanzan para tanta concentración, el rango se abre
+    if (r.eta > state.conc * 1.01){
+      $("concNote").classList.add("conc-clamp");
+      $("concNote").textContent += " · se abre a ×" +
+        new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 }).format(r.eta) +
+        " por el reparto de tus montos";
+    }
+  }
+
+  $("usdBase").innerHTML = "≈ <b>" + money(x * P * uq) + "</b> en " + pair.base;
+  $("usdQuote").innerHTML = "≈ <b>" + money(y * uq) + "</b> en " + pair.quote;
+
+  // Límites del rango en el espacio mostrado (se invierten junto con el precio)
+  const dCur = dispP(P);
+  const dLo = inv ? (isFinite(pb) ? 1 / pb : 0) : pa;
+  const dHi = inv ? (pa > 0 ? 1 / pa : Infinity) : pb;
+  const dPct = dLo > 0 ? (dLo / dCur - 1) * 100 : -100;
+  const uPct = isFinite(dHi) ? (dHi / dCur - 1) * 100 : Infinity;
+
+  $("rangeMain").textContent =
+    (dLo > 0 ? fmtPrice(dLo) : "0") + "  –  " + (isFinite(dHi) ? fmtPrice(dHi) : "∞");
+  $("rangeUnit").textContent = unitLabel(pair);
+  $("rangePct").innerHTML =
+    "Borde inferior <b>" + signPct(dPct) + "</b> · borde superior <b>" +
+    (isFinite(uPct) ? signPct(uPct) : "+∞") + "</b> respecto al precio actual";
+
+  const Vx = x * P, Vy = y;
+  const pBase = V > 0 ? (Vx / V) * 100 : 50;
+  $("barBase").style.width = pBase + "%";
+  $("barQuote").style.width = (100 - pBase) + "%";
+  $("legendBase").textContent = pBase.toFixed(0) + "% " + pair.base;
+  $("legendQuote").textContent = (100 - pBase).toFixed(0) + "% " + pair.quote;
+
+  $("vUsd").textContent = money(V * uq);
+  $("vL").textContent = fmtAmt(pos.L, 4);
+  $("effBadge").textContent = "×" + pos.eff.toFixed(1) + " eficiencia";
+
+  // Cantidades de cada token (visibles en los dos modos)
+  $("qBase").textContent = fmtAmt(x, 6) + " " + pair.base;
+  $("qQuote").textContent = fmtAmt(y, 6) + " " + pair.quote;
+
+  if (modeB){
+    const pB = V > 0 ? (x * P / V) * 100 : 0;
+    let txt = "Depositas " + fmtAmt(x, 6) + " " + pair.base + " + " + fmtAmt(y, 6) + " " + pair.quote +
+      " · " + pB.toFixed(0) + "% del valor va en " + pair.base + " y " + (100 - pB).toFixed(0) + "% en " + pair.quote + ".";
+    if (pos.single === "base"){
+      txt += " Posición de un solo lado: el precio actual está por debajo del rango, así que todo queda en " + pair.base + ".";
+    } else if (pos.single === "quote"){
+      txt += " Posición de un solo lado: el precio actual está por encima del rango, así que todo queda en " + pair.quote + ".";
+    } else {
+      txt += " Mueve los límites y las cantidades se reparten manteniendo " + money(state.usdTotal) + ".";
+    }
+    $("rangeTxt").textContent = txt;
+  } else {
+    // Nota de forma del rango: asimetría según los montos
+    const up = isFinite(pb) ? pb / P : Infinity;
+    const down = pa > 0 ? P / pa : Infinity;
+    let shape;
+    if (!isFinite(up) || !isFinite(down) || Math.abs(Math.log(up) - Math.log(down)) < 0.02){
+      shape = "Rango equilibrado alrededor del precio actual.";
+    } else {
+      const moreBase = up > down;               // más valor en base => el rango sube más
+      const widerUp = inv ? !moreBase : moreBase;
+      const reason = moreBase
+        ? "tienes más " + pair.base + " por vender"
+        : "tienes más " + pair.quote + " por comprar";
+      shape = "Queda más ancho hacia " + (widerUp ? "arriba" : "abajo") + ": " + reason + ".";
+    }
+    $("rangeTxt").textContent = shape + " Más concentración = más comisiones, más riesgo de salir del rango.";
+  }
+
+  // Simulación (el % se aplica al precio tal como se muestra en pantalla)
+  const simF = 1 + state.sim / 100;
+  let Ps = inv ? P / simF : P * simF;
+  if (!isFinite(Ps) || Ps <= 0) Ps = P;
+  const vSim = valueAt(Ps, pos, pa, pb);
+  const vHold = x * Ps + y;
+  const diff = vSim - vHold;
+  const pnl = V > 0 ? (vSim / V - 1) * 100 : 0;
+
+  $("simPriceTxt").textContent = fmtPrice(dispP(Ps)) + " " + (inv ? pair.base : pair.quote);
+  $("simLp").textContent = money(vSim * uq);
+  $("simHodl").textContent = money(vHold * uq);
+  $("simDiff").innerHTML = state.sim === 0
+    ? "Sin cambio de precio: la posición vale lo que depositaste."
+    : "Tu posición vale <b>" + (diff >= 0 ? "+" : "−") + money(Math.abs(diff) * uq) +
+      "</b> menos que comprar y guardar (pérdida por divergencia) · " +
+      "frente al depósito: <b>" + (pnl >= 0 ? "+" : "−") + Math.abs(pnl).toFixed(2) + "%</b>";
+
+  drawChart(P, pos, pa, pb, Ps);
+}
+
+/* ================= Flujo ================= */
+let loadToken = 0;
+
+async function refresh(){
+  const pair = state.pair;
+  const myToken = ++loadToken;
+  $("badge").className = "badge";
+  $("badgeTxt").textContent = "Leyendo…";
+
+  try{
+    const price = await readPrice(pair);
+    if (myToken !== loadToken) return;
+    if (!isFinite(price) || price <= 0) throw new Error("bad");
+    state.price = price;
+    state.live = true;
+    state.usdPerQuote = 1;
+    if (pair.usdSource){
+      const ref = PAIRS.find(p => p.id === pair.usdSource);
+      try{
+        const refPrice = ref ? await readPrice(ref) : NaN;
+        if (myToken !== loadToken) return;
+        state.usdPerQuote = (isFinite(refPrice) && refPrice > 0) ? refPrice : (pair.usdGuess || 1);
+      }catch(e){
+        state.usdPerQuote = pair.usdGuess || 1;
+      }
+    }
+    state.stamp = new Date().toLocaleTimeString("es-ES", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+    $("badge").className = "badge live";
+    $("badgeTxt").textContent = "Precio en vivo";
+    $("fallback").hidden = true;
+
+    if (state.amountsAuto){
+      applyDefaults(state.price);
+      state.amountsAuto = false;
+    }
+  }catch(e){
+    if (myToken !== loadToken) return;
+    state.live = false;
+    $("badge").className = "badge off";
+    $("badgeTxt").textContent = "Sin conexión";
+    $("badge").title = (e && e.message) ? e.message : "";
+    $("fallback").hidden = false;
+    if ($("fallbackWhy")) $("fallbackWhy").textContent = (e && e.message) ? "Detalle: " + e.message : "";
+    if (!state.price){
+      state.price = guessPrice(pair);
+    }
+    state.usdPerQuote = pair.usdSource ? (pair.usdGuess || 1) : 1;
+    $("manualPrice").value = state.price;
+  }
+  render();
+}
+
+function applyDefaults(P){
+  const pair = state.pair;
+  const uq = state.usdPerQuote || 1;
+  const p = (P && isFinite(P) && P > 0) ? P : guessPrice(pair);
+  // ~1.000 USD por lado, equilibrado:
+  const base = 1000 / (p * uq);
+  const quote = base * p;                 // = 1000 / uq
+  state.amtBase = niceAmt(base);
+  state.amtQuote = niceAmt(quote);
+  $("amtBase").value = state.amtBase;
+  $("amtQuote").value = state.amtQuote;
+}
+
+function buildPairs(){
+  const sel = $("pair");
+  const groups = {};
+  PAIRS.forEach(p => { (groups[p.chainName] = groups[p.chainName] || []).push(p); });
+  Object.keys(groups).forEach(chain => {
+    const og = document.createElement("optgroup");
+    og.label = chain;
+    groups[chain].forEach(p => {
+      const o = document.createElement("option");
+      o.value = p.id;
+      o.textContent = p.base + " / " + p.quote + " · " + p.fee;
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+  sel.value = PAIRS[0].id;
+}
+
+/* ================= Eventos ================= */
+$("pair").addEventListener("change", e => {
+  state.pair = PAIRS.find(p => p.id === e.target.value) || PAIRS[0];
+  state.price = null;
+  state.usdPerQuote = state.pair.usdSource ? (state.pair.usdGuess || 1) : 1;
+  state.stamp = "";
+  state.amountsAuto = true;
+  state.limTouched = false;
+  applyDefaults(guessPrice(state.pair));
+  $("priceVal").textContent = "—";
+  $("priceMeta").textContent = "leyendo el contrato del pool…";
+  render();
+  refresh();
+});
+
+$("refresh").addEventListener("click", refresh);
+
+$("invertChips").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state.invertView = b.dataset.inv === "1";
+  render();
+});
+
+$("amtBase").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  state.amtBase = isFinite(v) && v >= 0 ? v : 0;
+  state.amountsAuto = false;
+  render();
+});
+$("amtQuote").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  state.amtQuote = isFinite(v) && v >= 0 ? v : 0;
+  state.amountsAuto = false;
+  render();
+});
+
+$("concChips").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  state.conc = Number(b.dataset.c);
+  render();
+});
+
+// Deslizador de ajuste fino: abre o cierra el rango sin tocar los montos
+$("concRange").addEventListener("input", e => {
+  state.conc = etaFromSlider(Number(e.target.value));
+  render();
+});
+
+/* ---- Modo inverso: total en USD + límites fijos ---- */
+$("modeSeg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]");
+  if (!b || b.dataset.mode === state.mode) return;
+  const next = b.dataset.mode;
+  if (next === "range"){
+    // Continuidad: al pasar al modo rango se parte de lo que ya había en pantalla
+    const P = state.price;
+    if (P > 0 && state.amtBase > 0 && state.amtQuote > 0){
+      const r = rangeFromAmounts(P, state.amtBase, state.amtQuote, state.conc);
+      if (r.pa > 0 && isFinite(r.pb) && r.pb > r.pa){
+        state.limLo = r.pa;
+        state.limHi = r.pb;
+        state.limTouched = true;
+      }
+      const total = (state.amtBase * P + state.amtQuote) * (state.usdPerQuote || 1);
+      if (total > 0) state.usdTotal = Math.round(total * 100) / 100;
+    }
+  }
+  state.mode = next;
+  render();
+});
+
+$("usdTotal").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  state.usdTotal = isFinite(v) && v > 0 ? v : 0;
+  render();
+});
+
+function bindLimitInput(id, side){
+  $(id).addEventListener("input", e => {
+    const v = parseFloat(e.target.value);
+    if (!isFinite(v) || v <= 0){ render(); return; }
+    const other = side === "lo" ? $("limHi") : $("limLo");
+    const vo = parseFloat(other.value);
+    const dLo = side === "lo" ? v : vo;
+    const dHi = side === "hi" ? v : vo;
+    if (!isFinite(dLo) || !isFinite(dHi) || dHi <= dLo) return;
+    const lim = displayLimits(dLo, dHi);
+    state.limLo = lim.pa;
+    state.limHi = lim.pb;
+    state.limTouched = true;
+    render();
+  });
+}
+bindLimitInput("limLo", "lo");
+bindLimitInput("limHi", "hi");
+
+$("limChips").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const P = state.price;
+  if (!(P > 0)) return;
+  const f = Number(b.dataset.lim) / 100;
+  state.limLo = P * (1 - f);
+  state.limHi = P * (1 + f);
+  state.limTouched = true;
+  render();
+});
+
+$("simChips").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  [...$("simChips").children].forEach(x => x.classList.toggle("on", x === b));
+  state.sim = Number(b.dataset.sim);
+  render();
+});
+
+$("manualPrice").addEventListener("input", e => {
+  const v = parseFloat(e.target.value);
+  if (isFinite(v) && v > 0){
+    state.price = v;
+    state.stamp = "manual";
+    if (state.amountsAuto){ applyDefaults(v); state.amountsAuto = false; }
+    render();
+  }
+});
+
+$("retryBtn").addEventListener("click", () => refresh());
+
+/* ================= Arranque ================= */
+buildPairs();
+applyDefaults(guessPrice(state.pair));
+render();
+refresh();
+setInterval(() => { if (state.live) refresh(); }, 30000);
+
+// Redibujar el grafico al girar el movil o cambiar el tamano de la ventana
+if (typeof window !== "undefined"){
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 150);
+  });
+  window.addEventListener("orientationchange", () => setTimeout(render, 300));
+}
+</script>
+</body>
+</html>
